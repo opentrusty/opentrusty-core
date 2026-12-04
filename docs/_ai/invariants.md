@@ -22,6 +22,10 @@ Any code change that violates these invariants is **forbidden**.
 -   **MUST NOT** derive privileges from the presence or absence of a user record alone; privileges come from `rbac_assignments` and require explicit `tenant_memberships` for tenant-scoped actions.
 -   **MUST** validate that a token's scope matches the requested resource's scope.
 -   **MUST** strictly block Control Panel (Management Plane) login for users with only the `tenant_member` role.
+-   `authz.Service.HasPermission` **MUST** distinguish a normal denial (`false, nil`) from an assignment or role repository failure (`false, error`). Role-read errors **MUST** wrap the repository error so callers can use `errors.Is`.
+-   Before returning an allow decision, `HasPermission` **MUST** successfully read every assigned role that matches the requested scope and context, including platform-scoped assignments under the existing override rules. A role-read failure **MUST** stop the check immediately, even if an earlier role granted permission. Assignment order **MUST NOT** hide failures.
+-   Assignments outside the requested scope or exact tenant/client context **MUST** be skipped before reading their roles. Existing platform permission restrictions and wildcard matching **MUST** remain in force.
+-   A role repository result of `nil, nil` for a matching assignment **MUST** return `false` with a data inconsistency error. It **MUST NOT** panic or become a normal denial. No assignments or no permission grants **MUST** remain a normal denial.
 
 ## 3. Session & Token Invariants
 

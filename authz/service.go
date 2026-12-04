@@ -184,6 +184,7 @@ func (s *Service) HasPermission(ctx context.Context, userID string, scope role.S
 		return false, fmt.Errorf("failed to get user assignments: %w", err)
 	}
 
+	allowed := false
 	for _, a := range assignments {
 		matchesScope := false
 
@@ -204,7 +205,11 @@ func (s *Service) HasPermission(ctx context.Context, userID string, scope role.S
 		r, err := s.roleRepo.GetByID(ctx, a.RoleID)
 		if err != nil {
 			slog.WarnContext(ctx, "HasPermission: failed to get role", "role_id", a.RoleID, "error", err)
-			continue
+			return false, fmt.Errorf("failed to get assigned role %q: %w", a.RoleID, err)
+		}
+		if r == nil {
+			slog.ErrorContext(ctx, "HasPermission: assigned role is missing", "role_id", a.RoleID)
+			return false, fmt.Errorf("inconsistent role data: assigned role %q is missing", a.RoleID)
 		}
 
 		if r.HasPermission(permission) {
@@ -218,10 +223,14 @@ func (s *Service) HasPermission(ctx context.Context, userID string, scope role.S
 					"role", r.Name)
 				continue
 			}
-			return true, nil
+			allowed = true
 		} else {
 			slog.InfoContext(ctx, "HasPermission: role does not have permission", "role", r.Name, "perm", permission)
 		}
+	}
+
+	if allowed {
+		return true, nil
 	}
 
 	scID := ""
