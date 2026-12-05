@@ -59,7 +59,7 @@ func (r *AuditRepository) Log(ctx context.Context, event audit.Event) error {
 		event.IPAddress,
 		event.UserAgent,
 		event.Metadata,
-		event.Timestamp,
+		event.Timestamp.UTC(),
 	)
 
 	if err != nil {
@@ -96,12 +96,12 @@ func (r *AuditRepository) List(ctx context.Context, filter audit.Filter) ([]audi
 	}
 	if filter.StartDate != nil {
 		whereClauses = append(whereClauses, fmt.Sprintf("e.created_at >= $%d", argIdx))
-		args = append(args, *filter.StartDate)
+		args = append(args, (*filter.StartDate).UTC())
 		argIdx++
 	}
 	if filter.EndDate != nil {
 		whereClauses = append(whereClauses, fmt.Sprintf("e.created_at <= $%d", argIdx))
-		args = append(args, *filter.EndDate)
+		args = append(args, (*filter.EndDate).UTC())
 		argIdx++
 	}
 

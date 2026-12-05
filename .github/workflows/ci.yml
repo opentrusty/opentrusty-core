@@ -11,7 +11,7 @@ jobs:
     runs-on: ubuntu-latest
     services:
       postgres:
-        image: postgres:16-alpine
+        image: postgres:19.0@sha256:4ea94de574c17f0372722806c949757050fbb1cd7648410fe45d6bba275cc00e
         env:
           POSTGRES_USER: opentrusty
           POSTGRES_PASSWORD: opentrusty_test_password
@@ -35,4 +35,7 @@ jobs:
         run: go build -v ./...
  
       - name: Test
+        env:
+          TEST_DB_HOST: 127.0.0.1
+          TEST_DB_PORT: '5434'
         run: go test -v -race ./...
