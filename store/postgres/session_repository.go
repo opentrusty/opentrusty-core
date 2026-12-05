@@ -40,7 +40,7 @@ func (r *SessionRepository) Create(ctx context.Context, sess *session.Session) e
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
 	`,
 		sess.ID, sess.TenantID, sess.UserID, sess.IPAddress, sess.UserAgent,
-		sess.ExpiresAt, sess.CreatedAt, sess.LastSeenAt, sess.Namespace,
+		sess.ExpiresAt.UTC(), sess.CreatedAt.UTC(), sess.LastSeenAt.UTC(), sess.Namespace,
 	)
 
 	if err != nil {
@@ -78,7 +78,7 @@ func (r *SessionRepository) Update(ctx context.Context, sess *session.Session) e
 	result, err := r.db.pool.Exec(ctx, `
 		UPDATE sessions SET last_seen_at = $2
 		WHERE id = $1
-	`, sess.ID, sess.LastSeenAt)
+	`, sess.ID, sess.LastSeenAt.UTC())
 
 	if err != nil {
 		return fmt.Errorf("failed to update session: %w", err)
@@ -121,7 +121,7 @@ func (r *SessionRepository) DeleteByUserID(ctx context.Context, userID string) e
 func (r *SessionRepository) DeleteExpired(ctx context.Context) error {
 	_, err := r.db.pool.Exec(ctx, `
 		DELETE FROM sessions WHERE expires_at < $1
-	`, time.Now())
+	`, time.Now().UTC())
 
 	if err != nil {
 		return fmt.Errorf("failed to delete expired sessions: %w", err)

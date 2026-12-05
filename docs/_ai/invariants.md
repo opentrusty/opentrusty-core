@@ -31,6 +31,8 @@ Any code change that violates these invariants is **forbidden**.
 
 -   **MUST** generate session IDs using cryptographically secure random number generators (CSPRNG) or UUIDv4.
 -   **MUST** store sessions in the database; strictly NO stateless JWT sessions for core administration.
+-   PostgreSQL `sessions.expires_at`, `sessions.created_at` and `sessions.last_seen_at` **MUST** represent UTC instants at PostgreSQL's microsecond precision. The session repository converts write values and the expiration cleanup cutoff to UTC before passing them to the driver, regardless of process or connection time zone.
+-   Rows written before UTC normalization may contain local wall-clock values without a recorded offset. The repository cannot infer their original instants. Consumers **MUST** follow their release's controlled session upgrade policy, such as the session upgrade procedure in the OpenTrusty CA release bundle design, before relying on pre-upgrade sessions.
 -   **MUST** verify the `aud` (Audience) and `iss` (Issuer) claims in all OIDC tokens.
 -   **MUST** revoke all associated Refresh Tokens when a User session is terminated or an Access Token is revoked.
 
